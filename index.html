@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starbucks ドリンクカスタマイザー</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', 'Meiryo', sans-serif;
+      background: #f0f7f4;
+      color: #1e3932;
+      min-height: 100vh;
+    }
+
+    /* ── Variables ── */
+    :root {
+      --green-dark:  #1e3932;
+      --green-main:  #00704a;
+      --green-light: #d4e9e2;
+      --green-pale:  #f0f7f4;
+      --gold:        #cba258;
+      --white:       #ffffff;
+      --shadow-sm:   0 2px 8px rgba(0,0,0,.08);
+      --shadow-md:   0 6px 24px rgba(0,0,0,.12);
+      --radius:      16px;
+      --transition:  .25s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--green-dark);
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo {
+      width: 44px;
+      height: 44px;
+      background: var(--green-main);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,.3);
+    }
+    .header-text h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: .02em;
+    }
+    .header-text p {
+      font-size: .72rem;
+      color: var(--green-light);
+      opacity: .85;
+      margin-top: 1px;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 16px 64px;
+    }
+
+    /* ── Category Tabs ── */
+    .section-label {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--green-main);
+      margin-bottom: 12px;
+    }
+    .categories {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .cat-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: 2px solid var(--green-light);
+      background: var(--white);
+      color: var(--green-dark);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .cat-btn:hover {
+      border-color: var(--green-main);
+      color: var(--green-main);
+      transform: translateY(-1px);
+    }
+    .cat-btn.active {
+      background: var(--green-main);
+      border-color: var(--green-main);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0,112,74,.3);
+    }
+    .cat-btn .cat-icon { font-size: 1rem; }
+
+    /* ── Drink Grid ── */
+    .drinks-section { margin-bottom: 36px; }
+    .drink-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+    .drink-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 20px 14px 16px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .drink-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--green-light) 0%, transparent 60%);
+      opacity: 0;
+      transition: var(--transition);
+    }
+    .drink-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--green-light);
+    }
+    .drink-card:hover::before { opacity: 1; }
+    .drink-card.selected {
+      border-color: var(--green-main);
+      box-shadow: 0 0 0 4px rgba(0,112,74,.15), var(--shadow-md);
+    }
+    .drink-card.selected::before { opacity: 1; }
+    .drink-emoji {
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+      display: block;
+      position: relative;
+    }
+    .drink-name {
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      line-height: 1.3;
+      position: relative;
+    }
+    .drink-en {
+      font-size: .7rem;
+      color: #999;
+      margin-top: 3px;
+      position: relative;
+    }
+    .drink-card.selected .drink-name { color: var(--green-main); }
+    .popular-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--gold);
+      color: #fff;
+      font-size: .6rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: .04em;
+    }
+
+    /* ── Custom Panel ── */
+    .custom-panel {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    .custom-panel.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .panel-header {
+      background: linear-gradient(135deg, var(--green-dark) 0%, #2d5a4e 100%);
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .panel-drink-icon {
+      font-size: 2.8rem;
+      background: rgba(255,255,255,.1);
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .panel-header-text h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .panel-header-text p {
+      font-size: .82rem;
+      color: var(--green-light);
+      margin-top: 4px;
+      opacity: .9;
+    }
+    .panel-body { padding: 24px 28px; }
+    .panel-body-title {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--green-main);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-body-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--green-light);
+    }
+
+    /* ── Customization Items ── */
+    .custom-list { display: flex; flex-direction: column; gap: 12px; }
+    .custom-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--green-pale);
+      border: 1px solid transparent;
+      transition: var(--transition);
+      animation: slideIn .3s ease both;
+    }
+    .custom-item:hover {
+      background: var(--green-light);
+      border-color: var(--green-main);
+      transform: translateX(4px);
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .custom-item:nth-child(1) { animation-delay: .05s; }
+    .custom-item:nth-child(2) { animation-delay: .1s; }
+    .custom-item:nth-child(3) { animation-delay: .15s; }
+    .custom-item:nth-child(4) { animation-delay: .2s; }
+    .custom-item:nth-child(5) { animation-delay: .25s; }
+
+    .custom-icon {
+      font-size: 1.6rem;
+      width: 44px;
+      height: 44px;
+      background: var(--white);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .custom-info { flex: 1; }
+    .custom-name {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: .62rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: .04em;
+    }
+    .tag-popular { background: #fff3e0; color: #e65100; }
+    .tag-health  { background: #e8f5e9; color: #2e7d32; }
+    .tag-sweet   { background: #fce4ec; color: #c2185b; }
+    .tag-rich    { background: #f3e5f5; color: #7b1fa2; }
+    .custom-desc {
+      font-size: .82rem;
+      color: #555;
+      margin-top: 5px;
+      line-height: 1.55;
+    }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+      color: #aaa;
+    }
+    .empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 12px; }
+    .empty-state p { font-size: .92rem; line-height: 1.6; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      font-size: .72rem;
+      color: #aaa;
+      padding: 24px 16px;
+      border-top: 1px solid var(--green-light);
+    }
+
+    /* ── Responsive ── */
+    @media (min-width: 768px) {
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 28px;
+        align-items: start;
+      }
+      .custom-panel { position: sticky; top: 84px; }
+    }
+    @media (max-width: 767px) {
+      .drink-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+      .panel-header { padding: 18px 20px; }
+      .panel-body { padding: 18px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">☕</div>
+    <div class="header-text">
+      <h1>Starbucks カスタマイザー</h1>
+      <p>あなただけのドリンクを見つけよう</p>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="main-grid">
+    <!-- Left: Drink Selector -->
+    <div>
+      <div class="section-label">カテゴリを選ぶ</div>
+      <div class="categories" id="categories"></div>
+
+      <div class="drinks-section">
+        <div class="section-label" id="drink-section-label">ドリンクを選ぶ</div>
+        <div class="drink-grid" id="drink-grid"></div>
+      </div>
+    </div>
+
+    <!-- Right: Custom Panel -->
+    <div>
+      <div class="section-label">おすすめカスタマイズ</div>
+      <div class="custom-panel" id="custom-panel">
+        <div class="empty-state">
+          <div class="empty-icon">✨</div>
+          <p>ドリンクを選ぶと<br>おすすめのカスタマイズを<br>表示します</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>※ 価格・メニューは変動する場合があります。スターバックス公式サイトでご確認ください。</footer>
+
+<script>
+  /* ── Data ── */
+  const categories = [
+    { id: 'coffee',     label: 'コーヒー',       icon: '☕' },
+    { id: 'frappuccino',label: 'フラペチーノ',    icon: '🥤' },
+    { id: 'tea',        label: 'ティー',          icon: '🍵' },
+    { id: 'lemonade',   label: 'レモネード',      icon: '🍋' },
+  ];
+
+  const drinks = {
+    coffee: [
+      {
+        id: 'latte', name: 'カフェラテ', en: 'Caffè Latte', emoji: '☕', popular: true,
+        desc: 'エスプレッソとスチームミルクのバランスが絶妙',
+        customs: [
+          { icon: '🍦', name: 'バニラシロップ追加', tags: ['popular','sweet'],
+            desc: '甘さとバニラの豊かな香りが加わり、まろやかな味わいに。初めてのカスタムにもおすすめ。' },
+          { icon: '🌾', name: 'オーツミルクに変更', tags: ['health'],
+            desc: 'ナッツのような風味とクリーミーな口当たり。植物性でカロリー控えめ。' },
+          { icon: '🍫', name: 'モカシロップ追加', tags: ['sweet'],
+            desc: 'チョコレートの香りとほろ苦さがプラス。コーヒーの深みが増します。' },
+          { icon: '🌰', name: 'ヘーゼルナッツシロップ追加', tags: [],
+            desc: 'ナッティーな甘さが加わり、デザートのような贅沢な一杯に。' },
+          { icon: '☁️', name: 'エクストラフォーム', tags: [],
+            desc: 'きめ細かいフォームミルクを増量。口当たりが軽くなりカプチーノに近い仕上がり。' },
+        ]
+      },
+      {
+        id: 'cappuccino', name: 'カプチーノ', en: 'Cappuccino', emoji: '🫗', popular: false,
+        desc: 'フォームミルクたっぷりのイタリアンスタイル',
+        customs: [
+          { icon: '🌿', name: 'シナモンパウダー追加', tags: ['popular'],
+            desc: 'スパイシーな香りがアクセント。フォームミルクとの相性は抜群です。' },
+          { icon: '🍯', name: 'キャラメルシロップ追加', tags: ['sweet'],
+            desc: 'バターキャンディのような甘さが加わり、リッチな味わいに。' },
+          { icon: '🌾', name: 'アーモンドミルクに変更', tags: ['health'],
+            desc: 'ほんのりナッツ風味でさっぱり。香ばしさがコーヒーの風味を引き立てます。' },
+          { icon: '💪', name: 'エスプレッソショット追加', tags: ['rich'],
+            desc: 'コーヒーの濃度と苦みをアップ。しっかりとしたコーヒー感を楽しめます。' },
+        ]
+      },
+      {
+        id: 'americano', name: 'アメリカーノ', en: 'Caffè Americano', emoji: '🖤', popular: false,
+        desc: 'すっきりとしたブラックコーヒーの定番',
+        customs: [
+          { icon: '🍋', name: 'レモンウォーターで割る', tags: ['popular'],
+            desc: '爽やかな酸味がプラス。苦みが和らぎ、スッキリとした飲み口に。' },
+          { icon: '💪', name: 'エスプレッソショット追加', tags: ['rich'],
+            desc: 'コクと深みが増します。眠い朝にはこれ一杯で目が覚めます。' },
+          { icon: '🧊', name: 'アイスで注文＋ミルク追加', tags: [],
+            desc: '冷たいアメリカーノにミルクを少量加えるだけで一気にまろやかに。' },
+          { icon: '🍦', name: 'バニラシロップ少量追加', tags: ['sweet'],
+            desc: 'ブラックの苦みを活かしつつ、ほんのり甘みをプラスするバランス感が絶妙。' },
+        ]
+      },
+      {
+        id: 'macchiato', name: 'キャラメルマキアート', en: 'Caramel Macchiato', emoji: '🍮', popular: true,
+        desc: 'バニラとキャラメルソースの甘い人気作',
+        customs: [
+          { icon: '🍯', name: 'キャラメルソース増量', tags: ['popular','sweet'],
+            desc: 'ドリンク上部のキャラメルソースを増やして、より甘く濃厚な仕上がりに。' },
+          { icon: '🌾', name: 'オーツミルクに変更', tags: ['health'],
+            desc: '植物性ミルクでヘルシーに。オーツの甘みがキャラメルと好相性。' },
+          { icon: '💪', name: 'エスプレッソショット追加', tags: ['rich'],
+            desc: '甘さとコーヒーの苦みのバランスがよりはっきりし、大人の味わいに。' },
+          { icon: '🍦', name: 'バニラシロップ増量', tags: ['sweet'],
+            desc: '底のバニラシロップを増量。最後の一口まで甘く楽しめます。' },
+        ]
+      },
+      {
+        id: 'espresso', name: 'エスプレッソ', en: 'Espresso', emoji: '⚡', popular: false,
+        desc: '凝縮されたコーヒーの精髄',
+        customs: [
+          { icon: '🍋', name: 'レモンピールを添えて', tags: ['popular'],
+            desc: 'イタリア式の楽しみ方。柑橘の香りがエスプレッソの苦みを引き立てます。' },
+          { icon: '🍫', name: 'ドッピオ（ダブル）で', tags: ['rich'],
+            desc: 'ショット数を2倍に。より濃厚で複雑な味わいを楽しめます。' },
+          { icon: '🍯', name: '砂糖を入れて泡立てる', tags: ['sweet'],
+            desc: 'スプーンで数回かき混ぜると甘くなめらかなクレマが生まれます。' },
+        ]
+      },
+    ],
+
+    frappuccino: [
+      {
+        id: 'coffee-frap', name: 'コーヒー\nフラペチーノ', en: 'Coffee Frappuccino', emoji: '🥤', popular: true,
+        desc: 'クリーミーで甘いコーヒーフラペの定番',
+        customs: [
+          { icon: '🍫', name: 'チョコレートソース追加', tags: ['popular','sweet'],
+            desc: 'チョコの甘苦さがコーヒーと絶妙にマッチ。見た目も映えます。' },
+          { icon: '🥛', name: 'ホイップ増量', tags: ['sweet'],
+            desc: 'クリーミーさが増し、よりリッチなデザート感覚に。インスタ映えも◎' },
+          { icon: '🌾', name: 'オーツミルクで作る', tags: ['health'],
+            desc: '植物性ミルクでカロリーを抑えつつ、コクのある味わいを楽しめます。' },
+          { icon: '💪', name: 'エスプレッソショット追加', tags: ['rich'],
+            desc: 'コーヒーの風味をしっかり強調。甘さとのコントラストが際立ちます。' },
+          { icon: '🍦', name: 'キャラメルシロップ追加', tags: ['sweet'],
+            desc: 'バターキャンディのような甘さが全体にとろける贅沢な一杯に。' },
+        ]
+      },
+      {
+        id: 'caramel-frap', name: 'キャラメル\nフラペチーノ', en: 'Caramel Frappuccino', emoji: '🍯', popular: true,
+        desc: 'キャラメルソースたっぷりの甘い人気作',
+        customs: [
+          { icon: '🍯', name: 'キャラメルソース増量', tags: ['popular','sweet'],
+            desc: 'カップの内側にも追加してさらに甘く。キャラメル好きにはたまりません。' },
+          { icon: '🌿', name: 'ソルトトッピング', tags: ['popular'],
+            desc: '塩キャラメル風に。塩気がキャラメルの甘みを引き立てる絶妙なアクセント。' },
+          { icon: '💪', name: 'エスプレッソショット追加', tags: ['rich'],
+            desc: '大人の甘苦バランスに。甘すぎるのが苦手な方にもおすすめ。' },
+          { icon: '🍫', name: 'チョコレートソース追加', tags: ['sweet'],
+            desc: 'キャラメルとチョコの黄金コンビ。タートルフラペチーノ風に。' },
+        ]
+      },
+      {
+        id: 'matcha-frap', name: '抹茶クリーム\nフラペチーノ', en: 'Matcha Cream Frappuccino', emoji: '🍵', popular: false,
+        desc: '抹茶の豊かな風味とクリームの絶妙な組み合わせ',
+        customs: [
+          { icon: '🍫', name: 'ホワイトチョコシロップ追加', tags: ['popular','sweet'],
+            desc: '抹茶のほろ苦さとホワイトチョコの甘みがベストマッチ。' },
+          { icon: '🌿', name: '抹茶パウダー増量', tags: ['rich'],
+            desc: '抹茶の風味をより濃く。本格的な深いグリーン感が増します。' },
+          { icon: '🌾', name: 'オーツミルクに変更', tags: ['health'],
+            desc: 'さっぱりとした甘みで抹茶本来の風味が際立ちます。' },
+          { icon: '🥛', name: 'ホイップ増量', tags: ['sweet'],
+            desc: 'クリームたっぷりで見た目も豪華。口の中でとろけます。' },
+        ]
+      },
+      {
+        id: 'choco-frap', name: 'チョコチップ\nクリームフラペ', en: 'Chocolate Chip Cream Frappuccino', emoji: '🍫', popular: false,
+        desc: 'ザクザクチョコチップが楽しいデザート系フラペ',
+        customs: [
+          { icon: '🍫', name: 'チョコレートソース増量', tags: ['popular','sweet'],
+            desc: 'カップ内にたっぷり追加。チョコの濃度がぐっと上がります。' },
+          { icon: '🌿', name: 'ジャバチップを追加', tags: ['rich'],
+            desc: 'コーヒー風味のチョコチップを追加。大人のほろ苦さがアクセントに。' },
+          { icon: '💪', name: 'エスプレッソショット追加', tags: ['rich'],
+            desc: 'コーヒー風味のモカフラペ風に仕上がります。チョコとの相性も抜群。' },
+          { icon: '🥛', name: 'ホイップ増量', tags: ['sweet'],
+            desc: 'ビジュアルも豪華になりデザート感が倍増。写真映え間違いなし。' },
+        ]
+      },
+    ],
+
+    tea: [
+      {
+        id: 'matcha-latte', name: '抹茶ラテ', en: 'Matcha Latte', emoji: '🍵', popular: true,
+        desc: '上質な抹茶とミルクが織りなす和の一杯',
+        customs: [
+          { icon: '🍦', name: 'バニラシロップ追加', tags: ['popular','sweet'],
+            desc: 'バニラの甘みが抹茶の苦みをまろやかに包みます。飲みやすさが格段にアップ。' },
+          { icon: '🌿', name: '抹茶パウダー増量', tags: ['rich'],
+            desc: '抹茶の風味と色をより濃く。本格的な抹茶感を楽しめます。' },
+          { icon: '🌾', name: 'オーツミルクに変更', tags: ['health','popular'],
+            desc: '植物性でヘルシー。抹茶の清涼感とオーツのまろやかさが絶妙。' },
+          { icon: '🍫', name: 'ホワイトチョコシロップ追加', tags: ['sweet'],
+            desc: '抹茶とホワイトチョコの組み合わせは鉄板。甘くリッチな味わいに。' },
+          { icon: '🧊', name: 'アイスで抹茶ラテ', tags: [],
+            desc: 'シェイクして抹茶を溶かしてから氷を加えると綺麗な二層に。見た目も美しい。' },
+        ]
+      },
+      {
+        id: 'chai', name: 'チャイティー\nラテ', en: 'Chai Tea Latte', emoji: '🌶️', popular: false,
+        desc: 'スパイスとミルクが織りなす温かなスパイスラテ',
+        customs: [
+          { icon: '🌿', name: 'シナモン増量', tags: ['popular'],
+            desc: 'スパイシーさが増し、より本格的なチャイの風味を楽しめます。' },
+          { icon: '🍯', name: 'バニラシロップ追加', tags: ['sweet'],
+            desc: 'スパイスに甘みが加わり、デザート感覚のチャイに。飲みやすさもアップ。' },
+          { icon: '💪', name: 'チャイ濃いめ（エクストラチャイ）', tags: ['rich'],
+            desc: 'チャイシロップを増量。スパイスの香りとコクが際立ちます。' },
+          { icon: '🌾', name: 'オーツミルクに変更', tags: ['health'],
+            desc: 'スパイスとオーツの組み合わせはエスニック感UP。ヘルシーな選択肢。' },
+        ]
+      },
+      {
+        id: 'passion-tea', name: 'パッションティー\nレモネード', en: 'Passion Tea Lemonade', emoji: '💜', popular: false,
+        desc: 'フルーティなハーブティーとレモンの爽やかな一杯',
+        customs: [
+          { icon: '🍓', name: 'ラズベリーシロップ追加', tags: ['popular','sweet'],
+            desc: 'ベリーの甘酸っぱさが加わり、より鮮やかでフルーティーな味わいに。' },
+          { icon: '🍋', name: 'レモネード増量', tags: [],
+            desc: '酸味を強調してさっぱり感アップ。夏の暑い日に最適。' },
+          { icon: '🍦', name: 'バニラシロップ追加', tags: ['sweet'],
+            desc: 'ハーブの香りにバニラの甘さが加わりトロピカルな風味に。' },
+          { icon: '🧊', name: 'ライトアイスに変更', tags: ['health'],
+            desc: '氷を減らしてドリンクの量を増やします。最後まで薄まらずに楽しめます。' },
+        ]
+      },
+      {
+        id: 'sakura-tea', name: 'サクラブロッサム\nティー', en: 'Sakura Blossom Tea', emoji: '🌸', popular: true,
+        desc: '桜の香りを纏った季節感あふれるハーブティー',
+        customs: [
+          { icon: '🍓', name: 'ストロベリーシロップ追加', tags: ['popular','sweet'],
+            desc: '桜とイチゴの甘い組み合わせ。春らしい華やかな味わいに。' },
+          { icon: '🌾', name: 'ラベンダーシロップ追加', tags: [],
+            desc: 'フローラルな香りが増し、より上品な風味に。アロマ効果も期待できます。' },
+          { icon: '🥛', name: 'ミルクを加えて桜ラテ風に', tags: ['sweet'],
+            desc: 'ティーにスチームミルクを加えてラテ風にカスタム。まろやかな甘さに変身。' },
+          { icon: '🍦', name: 'バニラシロップ追加', tags: ['sweet'],
+            desc: 'バニラの甘みが桜の香りを引き立てます。やさしい甘さのフローラルドリンク。' },
+        ]
+      },
+    ],
+
+    lemonade: [
+      {
+        id: 'classic-lemonade', name: 'クラシック\nレモネード', en: 'Classic Lemonade', emoji: '🍋', popular: false,
+        desc: '爽やかな酸味と甘みのバランスが絶妙',
+        customs: [
+          { icon: '🍓', name: 'ラズベリーシロップ追加', tags: ['popular','sweet'],
+            desc: '甘酸っぱいベリー風味がプラス。見た目もピンク色で映えます。' },
+          { icon: '🌿', name: 'ミントシロップ追加', tags: [],
+            desc: 'すっきりとした清涼感がアップ。夏の暑い日にぴったりの一杯に。' },
+          { icon: '🍍', name: 'マンゴーシロップ追加', tags: ['sweet'],
+            desc: 'トロピカルな甘みが加わり、リゾート感のある味わいに。' },
+          { icon: '💜', name: 'バタフライピーシロップ追加', tags: ['popular'],
+            desc: '紫〜青のグラデーションが美しい映えドリンクに変身。見た目も楽しめます。' },
+        ]
+      },
+      {
+        id: 'strawberry-lemonade', name: 'ストロベリー\nレモネード', en: 'Strawberry Lemonade', emoji: '🍓', popular: true,
+        desc: '甘いイチゴと爽やかなレモンの人気の組み合わせ',
+        customs: [
+          { icon: '🌿', name: 'バジルシロップ追加', tags: ['popular'],
+            desc: 'ハーブのさわやかな香りがイチゴレモネードを大人の味わいに引き上げます。' },
+          { icon: '💜', name: 'ラベンダーシロップ追加', tags: [],
+            desc: 'フローラルな香りが加わり、とても上品で洗練された一杯に。' },
+          { icon: '🍹', name: 'スパークリングウォーターで割る', tags: [],
+            desc: '炭酸でスカッとした刺激感がプラス。暑い日のリフレッシュに最適。' },
+          { icon: '🌿', name: 'ミント追加', tags: [],
+            desc: 'さわやかなミントの清涼感がイチゴと相性抜群。フルーティーな夏ドリンクに。' },
+        ]
+      },
+    ],
+  };
+
+  /* ── State ── */
+  let currentCategory = 'coffee';
+  let selectedDrinkId = null;
+
+  /* ── Render Categories ── */
+  function renderCategories() {
+    const el = document.getElementById('categories');
+    el.innerHTML = categories.map(c => `
+      <button class="cat-btn ${c.id === currentCategory ? 'active' : ''}"
+              onclick="selectCategory('${c.id}')">
+        <span class="cat-icon">${c.icon}</span>${c.label}
+      </button>
+    `).join('');
+  }
+
+  /* ── Render Drinks ── */
+  function renderDrinks() {
+    const el = document.getElementById('drink-grid');
+    const list = drinks[currentCategory] || [];
+    el.innerHTML = list.map(d => `
+      <div class="drink-card ${d.id === selectedDrinkId ? 'selected' : ''}"
+           onclick="selectDrink('${d.id}')">
+        ${d.popular ? '<span class="popular-badge">人気</span>' : ''}
+        <span class="drink-emoji">${d.emoji}</span>
+        <div class="drink-name">${d.name.replace('\n', '<br>')}</div>
+        <div class="drink-en">${d.en}</div>
+      </div>
+    `).join('');
+  }
+
+  /* ── Render Panel ── */
+  function renderPanel(drinkId) {
+    const panel = document.getElementById('custom-panel');
+    const allDrinks = Object.values(drinks).flat();
+    const drink = allDrinks.find(d => d.id === drinkId);
+
+    if (!drink) {
+      panel.classList.remove('visible');
+      panel.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">✨</div>
+          <p>ドリンクを選ぶと<br>おすすめのカスタマイズを<br>表示します</p>
+        </div>`;
+      return;
+    }
+
+    const tagMap = {
+      popular: { cls: 'tag-popular', label: '人気' },
+      health:  { cls: 'tag-health',  label: 'ヘルシー' },
+      sweet:   { cls: 'tag-sweet',   label: '甘め' },
+      rich:    { cls: 'tag-rich',    label: '濃いめ' },
+    };
+
+    const customsHtml = drink.customs.map(c => {
+      const tagsHtml = (c.tags || []).map(t => {
+        const info = tagMap[t];
+        return info ? `<span class="tag ${info.cls}">${info.label}</span>` : '';
+      }).join('');
+      return `
+        <div class="custom-item">
+          <div class="custom-icon">${c.icon}</div>
+          <div class="custom-info">
+            <div class="custom-name">${c.name}${tagsHtml}</div>
+            <div class="custom-desc">${c.desc}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    panel.innerHTML = `
+      <div class="panel-header">
+        <div class="panel-drink-icon">${drink.emoji}</div>
+        <div class="panel-header-text">
+          <h2>${drink.name.replace('\n', ' ')}</h2>
+          <p>${drink.desc}</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="panel-body-title">おすすめカスタマイズ ${drink.customs.length}選</div>
+        <div class="custom-list">${customsHtml}</div>
+      </div>`;
+
+    requestAnimationFrame(() => panel.classList.add('visible'));
+  }
+
+  /* ── Actions ── */
+  function selectCategory(catId) {
+    currentCategory = catId;
+    selectedDrinkId = null;
+    const panel = document.getElementById('custom-panel');
+    panel.classList.remove('visible');
+    panel.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✨</div>
+        <p>ドリンクを選ぶと<br>おすすめのカスタマイズを<br>表示します</p>
+      </div>`;
+    renderCategories();
+    renderDrinks();
+  }
+
+  function selectDrink(drinkId) {
+    selectedDrinkId = drinkId;
+    renderDrinks();
+    const panel = document.getElementById('custom-panel');
+    panel.classList.remove('visible');
+    setTimeout(() => renderPanel(drinkId), 60);
+
+    // Scroll to panel on mobile
+    if (window.innerWidth < 768) {
+      setTimeout(() => {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+  }
+
+  /* ── Init ── */
+  renderCategories();
+  renderDrinks();
+</script>
+</body>
+</html>
